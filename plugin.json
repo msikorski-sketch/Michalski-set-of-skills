@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "michalski",
+  "version": "1.0.0",
+  "description": "Kolekcja skilli AI do pracy i nauki. Planuj i montuj rolki z nagrań lub transkrypcji.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Michalski set of skills",
+        "shortDescription": "Skille AI do pracy i nauki",
+        "longDescription": "Zaplanuj montaż z transkrypcji albo zmontuj rolkę z lokalnych nagrań. Skorzystaj z ćwiczenia i porównaj efekt z przykładowym planem.",
+        "defaultPrompt": [
+          "Zaplanuj rolkę na podstawie mojej transkrypcji.",
+          "Zmontuj pionowy film z moich nagrań i dodaj napisy."
+        ]
+      }
+    }
+  }
+}

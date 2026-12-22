@@ -1,0 +1,13 @@
+{
+  "accent": "#FFC66A",
+  "scenes": [
+    {"source": "swit.mp4", "start": 0.5, "end": 2.5, "layout": "full"},
+    {"source": "swit.mp4", "start": 2.5, "end": 5, "layout": "split",
+     "focus": [0.5, 0.4], "media": "trasa.png", "label": "Szlak • 5 km"},
+    {"source": "biwak.mp4", "start": 0.5, "end": 2.5, "layout": "full"}
+  ],
+  "captions": [
+    [0.1, 1.9, "Ruszamy o *świcie*."],
+    [4.6, 6.4, "Noc pod *gwiazdami*."]
+  ]
+}

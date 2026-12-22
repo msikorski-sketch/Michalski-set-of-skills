@@ -24,3 +24,6 @@ reel-assets/
 *.aac
 *.srt
 *.vtt
+/dist/
+/examples/edit-reels/trasa.png
+/examples/edit-reels/moj-plan.json

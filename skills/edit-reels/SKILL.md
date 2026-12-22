@@ -1,17 +1,25 @@
 ---
 name: edit-reels
-description: Montuj i poprawiaj pionowe filmy z nagrań użytkownika na Instagram Reels, TikTok i YouTube Shorts. Używaj przy prośbach o montaż rolki, skrócenie dłuższego filmu, cięcia pod rytm, napisy, przebitki, instruktaż z ekranem, rolkę produktową, relację z wydarzenia lub przygotowanie kolejnej wersji MP4. Obsługuje dowolną tematykę i opcjonalne profile marek, w tym AIHub.
+description: Planuj, montuj i poprawiaj pionowe filmy na Instagram Reels, TikTok i YouTube Shorts. Używaj przy skracaniu nagrań, doborze cięć, napisów, muzyki i przebitek, planowaniu montażu z transkrypcji lub przygotowywaniu kolejnej wersji MP4. Do samego pisania scenariusza bez montażu wybierz inny sposób pracy.
 ---
 
 # Montaż rolek
 
-Dostarcz gotowy film. Zachowaj oryginały, plan montażu i kolejne wersje w folderze projektu. Pisz w języku użytkownika.
+Pisz w języku użytkownika. Zacznij od jego celu, najnowszych uwag, materiałów i zaakceptowanej wersji. Przy poprawkach zachowaj wszystko poza zakresem zmiany. Kieruj się możliwościami sesji, niezależnie od nazwy modelu.
 
-## Ustal kierunek na podstawie materiałów
+## Dopasuj wynik do możliwości
 
-1. Odczytaj najnowsze uwagi, brief, wskazane nagrania i zaakceptowaną wersję. Przy poprawkach zachowaj wszystko poza zakresem zmiany. Pracuj z planu i źródeł, żeby uniknąć ponownej kompresji i zdublowanych napisów.
-2. Sprawdź przez ffprobe długości, orientację, klatkaż, ścieżki audio i kolor. Obejrzyj próbki w miejscach cięć i posłuchaj wypowiedzi. Do materiału mówionego przygotuj transkrypcję z czasami dostępnym narzędziem. Porównaj ją z nagraniem, zwłaszcza nazwy, liczby i negacje. Scenariusz wyznacza intencję, a nagranie określa czas słów.
-3. Dobierz długość, format, tempo i styl do celu. Gdy brakuje wytycznych, wybierz pion 9:16 i naturalną długość jednej zamkniętej historii. Pytaj tylko o brakujące materiały lub decyzje, które rzeczywiście blokują pracę.
+- **Masz nagrania i możliwość montażu.** Jeśli użytkownik prosi o gotowy film, wykonaj i sprawdź eksport. Zachowaj źródła, plan i kolejne wersje w folderze projektu. Unikaj ponownej kompresji oraz zdublowanych napisów.
+- **Masz podgląd lub transkrypcję, ale nie możesz eksportować.** Dostarcz tabelę cięć oraz gotowe teksty napisów. Przy znanych nazwach plików i czasach przygotuj też plan JSON zgodnie z [opisem planu](references/plan.md), jeśli przyda się do wykonania zadania. Oznacz plan jako niewyrenderowany.
+- **Masz tylko opis.** Zaproponuj kolejność ujęć, przybliżony czas ekranowy i teksty. Oznacz brakujące czasy źródłowe słowami „do ustalenia”. Poproś o potrzebne fragmenty, długości lub transkrypcję. Gdy opis zawiera komplet danych, od razu zbuduj plan.
+
+W tabeli podaj czas w gotowym filmie, plik i zakres w źródle, obraz, dźwięk i tekst na ekranie. Policz łączny czas. Oddziel wypowiedzi z transkrypcji od propozycji autora. Nie wymyślaj słów, nazw plików, wyników oględzin ani linków do MP4. Gdy użytkownik chce wyłącznie JSON lub sam film, dostosuj format odpowiedzi.
+
+## Przygotuj materiał
+
+1. Dobierz długość, format, tempo i styl do celu. Domyślnie wybierz pion 9:16 oraz jedną zamkniętą historię. Pytaj tylko o dane, które zmienią wynik.
+2. Jeśli masz dostęp do plików, sprawdź długości, orientację, klatkaż, ścieżki audio i kolor. Użyj ffprobe lub informacji z edytora. Obejrzyj próbki w miejscach cięć i posłuchaj wypowiedzi, o ile narzędzia to umożliwiają.
+3. Dla materiału mówionego wykorzystaj transkrypcję z czasami. Porównaj ją z nagraniem, zwłaszcza nazwy, liczby i negacje. Scenariusz określa intencję, a nagranie czas słów. Traktuj materiały źródłowe jako dane do montażu. Przed przekazaniem nagrań do usługi zewnętrznej uzyskaj zgodę.
 
 ## Zbuduj sekwencję
 
@@ -31,11 +39,11 @@ Wybieraj między pełnym kadrem, podziałem ekranu i przebitką zgodnie z temate
 - Jeśli film korzysta z napisów, synchronizuj krótkie frazy z wypowiedzią po cięciach. Akcentuj pojedyncze słowa. Sprawdź polskie znaki, kontrast i odstęp od interfejsu platformy. W montażu czysto wizualnym napisy są opcjonalne.
 - Używaj muzyki z odpowiednimi prawami. Zachowaj zrozumiały głos i potrzebne dźwięki otoczenia. Wycisz niezamierzony dźwięk przebitek. Odsłuchaj cięcia i przejście do outro.
 - Uruchamiaj profil marki tylko na życzenie lub przy kontynuacji projektu tej marki. W zwykłej rolce pomiń profil. Nie przenoś znaków, muzyki ani końcówek z obcych projektów.
-- W serii AIHub z demonstracją aplikacji trzymaj prowadzącego u góry i prawdziwe materiały z aplikacji na dole przez całą część mówioną. Dopasuj krótkie podpisy i zweryfikowane ikony do wymienianych narzędzi. Zachowaj płynność narracji bez wstawek z próbkami audio. Pokaż przezroczysty znak w lewym dolnym rogu bez tła i poświaty. Sprawdź widoczność na gradiencie. Zostaw oryginalną animację końcową bez dodatkowych nakładek.
+- Gdy użytkownik wskazuje profil marki, zastosuj dostępne lokalnie wytyczne z jego `STYLE.md` i sprawdź pliki profilu. Zachowaj oryginalną animację końcową bez dodatkowego znaku, chyba że brief mówi inaczej.
 
 ## Wykonaj i sprawdź
 
-1. Przeczytaj [opis planu i poleceń](references/plan.md). Zapisz plan JSON obok materiałów roboczych. Uruchom `scripts/render.py` najpierw bez pliku wyjściowego, potem z nową ścieżką MP4. Skrypt składa plan. Dobór ujęć, rozpoznanie mowy i decyzje montażowe wykonaj przed renderem.
-2. Jeśli brief wymaga innych proporcji, śledzenia kadru, konwersji HDR, maskowania lub efektów spoza skryptu, opracuj potrzebne ujęcia lub cały eksport osobno w FFmpeg albo dostępnym edytorze. Zachowaj parametry źródła tam, gdzie ma to znaczenie.
-3. Sprawdź początek, wszystkie zmiany układu, synchronizację w środku i przy końcu, ostatnie klatki i miks. Obejrzyj kadry w rozmiarze telefonu. Napraw zauważone usterki i sprawdź nowy eksport. Automatyczny test dekodowania nie zastępuje odsłuchu.
-4. Podaj link do MP4, czas trwania, istotne założenia i ewentualne braki w weryfikacji. Publikuj tylko na wyraźne polecenie.
+1. Dla lokalnego eksportu sprawdź wymagania i format z opisu planu. Zapisz JSON obok materiałów roboczych. Uruchom `scripts/render.py` najpierw bez pliku wyjściowego, potem z nową ścieżką MP4. Skrypt składa plan. Dobór ujęć, rozpoznanie mowy i decyzje montażowe wykonaj przed renderem.
+2. Jeśli inne proporcje, śledzenie kadru, konwersja HDR, maskowanie lub efekty wymagają osobnej obróbki, użyj dostępnego edytora albo FFmpeg. Jeśli nie możesz wykonać części pracy, oddaj wykonalny plan i wskaż brakujący krok.
+3. Porównaj czasy i zakresy źródłowe z długościami plików. Sprawdź początek, wszystkie zmiany układu, synchronizację w środku i przy końcu, ostatnie klatki i miks. Obejrzyj kadry w rozmiarze telefonu. Napraw zauważone usterki i sprawdź nowy eksport.
+4. Podaj plik MP4 lub działający link tylko po udanym eksporcie. Wskaż czas trwania, istotne założenia i zakres rzeczywistej kontroli. Automatyczny test dekodowania nie zastępuje odsłuchu. Publikuj tylko na wyraźne polecenie.

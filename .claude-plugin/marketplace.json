@@ -1,0 +1,17 @@
+{
+  "name": "michalski-skills",
+  "owner": {
+    "name": "msikorski-sketch"
+  },
+  "metadata": {
+    "description": "Michalski set of skills"
+  },
+  "plugins": [
+    {
+      "name": "michalski",
+      "source": "./",
+      "description": "Kolekcja skilli AI do pracy i nauki. Planuj i montuj rolki z nagrań lub transkrypcji.",
+      "category": "productivity"
+    }
+  ]
+}

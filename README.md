@@ -1,58 +1,74 @@
 # Michalski set of skills
 
-Kolekcja skilli do Codex. Każdy katalog w [skills](skills) zawiera osobny skill, który możesz zainstalować niezależnie.
+Polskojęzyczne skille AI do pracy i na zajęcia. Każdy skill ma instrukcję dla zwykłego czatu i wersję dla agenta z dostępem do narzędzi. Jedna wtyczka `michalski` udostępnia całą kolekcję.
 
-| Skill | Zastosowanie |
-| --- | --- |
-| [`$edit-reels`](skills/edit-reels/SKILL.md) | Montaż Reels, Shorts i TikToków z nagrań, od wypowiedzi i tutoriali po rolki produktowe i relacje z wydarzeń. |
+**[Zacznij ćwiczenie bez instalacji](examples/edit-reels/START.md)** · [Pobierz paczkę na zajęcia](https://github.com/msikorski-sketch/Michalski-set-of-skills/releases/latest/download/Michalski-set-of-skills.zip) · [Dodaj kolejny skill](docs/adding-skills.md)
 
-## Jak używać
+## Szybka instalacja
 
-Dołącz nagrania lub wskaż ich folder. Podaj cel filmu i istotne ograniczenia. Przykładowe polecenia
+### Claude Code
 
-> $edit-reels Zmontuj z tych ujęć 25-sekundową rolkę z wyjazdu. Zacznij od widoku ze szczytu. Zostaw dźwięk wiatru na końcu.
+Wklej do rozmowy w Claude Code jedno polecenie. Dodaje ono marketplace i instaluje wtyczkę na koncie lokalnego użytkownika.
 
-> $edit-reels Skróć wywiad do jednej myśli. Dodaj polskie napisy i pokaż produkt w chwili, gdy pada jego nazwa.
-
-> $edit-reels Zmień tylko pierwsze trzy sekundy ostatniej wersji. Zachowaj dalsze cięcia, napisy i miks.
-
-Domyślny montaż nie dodaje znaków marki, muzyki ani outro. [Plan montażu i profile](skills/edit-reels/references/plan.md) opisują, jak podłączyć własne materiały. Nagrania i zasoby marek trzymaj poza repozytorium.
-
-## Instalacja
-
-Wymagany jest dostęp do tego prywatnego repozytorium. Do sklonowania przez GitHub CLI zaloguj się przez `gh auth login`, jeśli nie masz aktywnej sesji. Zainstaluj Python 3.10 lub nowszy oraz FFmpeg z libx264 i ffprobe w PATH.
-
-### Windows · PowerShell
-
-```powershell
-gh repo clone msikorski-sketch/Michalski-set-of-skills
-Set-Location Michalski-set-of-skills
-python -m pip install "Pillow>=10"
-$base = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
-$skills = Join-Path $base "skills"
-New-Item -ItemType Directory -Force -Path $skills | Out-Null
-$target = Join-Path $skills "edit-reels"
-if (Test-Path $target) { throw "Skill jest już zainstalowany." }
-Copy-Item -Recurse -LiteralPath "skills/edit-reels" -Destination $target
+```text
+/plugin install michalski --marketplace msikorski-sketch/Michalski-set-of-skills
 ```
 
-### macOS i Linux
+W terminalu to samo polecenie ma postać
 
 ```sh
-gh repo clone msikorski-sketch/Michalski-set-of-skills
-cd Michalski-set-of-skills
-python3 -m pip install "Pillow>=10"
-target="${CODEX_HOME:-$HOME/.codex}/skills"
-mkdir -p "$target"
-test ! -e "$target/edit-reels" && cp -R skills/edit-reels "$target/"
+claude plugin install michalski --marketplace msikorski-sketch/Michalski-set-of-skills
 ```
 
-Uruchom ponownie Codex i wywołaj `$edit-reels` w nowej rozmowie. Przy aktualizacji pobierz zmiany przez `git pull --ff-only` i wymień lokalną kopię skilla po zachowaniu własnych modyfikacji.
+Jeśli sesja wymaga odświeżenia, wpisz `/reload-plugins` lub otwórz nową rozmowę. Wypróbuj
 
-## Sprawdzenie instalacji narzędzi
+```text
+/michalski:edit-reels Zaplanuj 20-sekundową rolkę z wyjazdu na podstawie listy ujęć.
+```
 
-Uruchom `python tests/smoke.py` z katalogu repozytorium, używając interpretera z Pillow. Test tworzy tymczasowe plansze i ton, renderuje krótki film i sprawdza m.in. kadrowanie, wyciszenie po cięciu oraz ochronę poprzedniego eksportu. Nie pobiera materiałów z sieci.
+W starszej wersji bez `--marketplace` wpisz kolejno `/plugin marketplace add msikorski-sketch/Michalski-set-of-skills` i `/plugin install michalski@michalski-skills`. [Dokumentacja Claude Code](https://code.claude.com/docs/en/plugins/install)
 
-Codex dobiera ujęcia i przygotowuje plan. Dołączony [skrypt](skills/edit-reels/scripts/render.py) składa go lokalnie w MP4. Rozpoznanie mowy wymaga osobnego narzędzia dostępnego w danym środowisku.
+### Codex
 
-Dołączone fonty Montserrat i Libre Baskerville są objęte licencją SIL Open Font License 1.1. Treść licencji znajduje się obok [plików fontów](skills/edit-reels/assets).
+W terminalu z Codex CLI uruchom kolejno
+
+```sh
+codex plugin marketplace add msikorski-sketch/Michalski-set-of-skills
+codex plugin add michalski@michalski-skills
+```
+
+Otwórz nową rozmowę i wybierz `edit-reels` z listy skilli lub napisz „Użyj edit-reels z kolekcji Michalski i skróć ten materiał do 30 sekund”. W istniejącej instalacji ręcznej unikaj drugiej kopii skilla. [Dokumentacja wtyczek OpenAI](https://developers.openai.com/plugins/build/plugins)
+
+## Katalog
+
+| Skill | Co otrzymasz | Zwykły czat | Zajęcia |
+| --- | --- | --- | --- |
+| [edit-reels](skills/edit-reels/SKILL.md) | Plan cięć, napisy lub gotową rolkę MP4 | [Instrukcja TXT](chat/edit-reels.txt) | [Od świtu do biwaku](examples/edit-reels/START.md) |
+
+### Dowolny czat
+
+1. Otwórz instrukcję TXT z tabeli. Dołącz ją jako plik lub wklej całą zawartość.
+2. Dodaj własny opis materiałów, listę ujęć lub transkrypcję z czasami. Na zajęciach możesz wkleić zadanie z ćwiczenia.
+3. Poproś o konkretny wynik, np. „Zwróć tabelę cięć i plan JSON. Nie mam dostępu do edytora”. Możesz przenieść gotowy plan do innego narzędzia.
+
+### Inni agenci
+
+Foldery w [skills/](skills) mają format [Agent Skills](https://agentskills.io/specification). W narzędziu obsługującym import skilli wybierz [paczkę edit-reels](https://github.com/msikorski-sketch/Michalski-set-of-skills/releases/latest/download/edit-reels.zip) albo rozpakuj ją i skopiuj katalog `edit-reels` do lokalizacji obsługiwanej przez klienta. Przykładowo [Gemini CLI](https://geminicli.com/docs/cli/skills/) czyta `~/.agents/skills/`. Samo wklejenie adresu GitHuba do czatu nie daje modelowi dostępu do plików.
+
+## Eksport filmu na komputerze
+
+Do planowania wystarczy czat. Do utworzenia MP4 potrzebujesz dostępu do nagrań, Pythona 3.10+, Pillow 10+ i FFmpeg z libx264 oraz ffprobe. Instalacja wtyczki nie instaluje programów systemowych. Dla wybranego środowiska Pythona sprawdź zależności w terminalu
+
+```sh
+python -m pip install "Pillow>=10"
+ffmpeg -version
+ffprobe -version
+```
+
+Jeśli używasz `python3`, stosuj je zamiast `python` we wszystkich poleceniach. W [ćwiczeniu](examples/edit-reels/START.md) znajdziesz generator materiałów działający lokalnie, wzorcowy plan i polecenia eksportu. [Opis parametrów](skills/edit-reels/references/plan.md) wyjaśnia, jak dodać własne logo, podkład i outro. Zasoby marki oraz prywatne nagrania przechowuj poza publicznym repozytorium.
+
+## Dla prowadzących
+
+Wyślij grupie link do ćwiczenia lub paczkę ZIP. Do pobrania materiałów nie trzeba konta GitHub. Grupa może używać różnych modeli, porównać czasy cięć i sprawdzić, czy każdy plan daje tę samą długość filmu. W rozpakowanej paczce zacznij od `examples/edit-reels/START.md`.
+
+Wersje wtyczki i paczki znajdziesz w [wydaniach](https://github.com/msikorski-sketch/Michalski-set-of-skills/releases). Fonty są dołączone na licencji SIL Open Font License 1.1 • [Montserrat](skills/edit-reels/assets/montserrat-OFL.txt) • [Libre Baskerville](skills/edit-reels/assets/librebaskerville-OFL.txt).

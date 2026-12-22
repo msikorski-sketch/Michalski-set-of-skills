@@ -1,0 +1,110 @@
+Skorzystaj z poniższej procedury w moim zadaniu. Dostosuj wynik do możliwości
+tej rozmowy. Jeśli nie podałem jeszcze zadania, zapytaj krótko o cel i materiały.
+Przykłady w instrukcji ilustrują format. Dane do pracy podam osobno.
+
+# Montaż rolek
+
+Pisz w języku użytkownika. Zacznij od jego celu, najnowszych uwag, materiałów i zaakceptowanej wersji. Przy poprawkach zachowaj wszystko poza zakresem zmiany. Kieruj się możliwościami sesji, niezależnie od nazwy modelu.
+
+## Dopasuj wynik do możliwości
+
+- **Masz nagrania i możliwość montażu.** Jeśli użytkownik prosi o gotowy film, wykonaj i sprawdź eksport. Zachowaj źródła, plan i kolejne wersje w folderze projektu. Unikaj ponownej kompresji oraz zdublowanych napisów.
+- **Masz podgląd lub transkrypcję, ale nie możesz eksportować.** Dostarcz tabelę cięć oraz gotowe teksty napisów. Przy znanych nazwach plików i czasach przygotuj też plan JSON zgodnie z opisem planu (zobacz załącznik poniżej), jeśli przyda się do wykonania zadania. Oznacz plan jako niewyrenderowany.
+- **Masz tylko opis.** Zaproponuj kolejność ujęć, przybliżony czas ekranowy i teksty. Oznacz brakujące czasy źródłowe słowami „do ustalenia”. Poproś o potrzebne fragmenty, długości lub transkrypcję. Gdy opis zawiera komplet danych, od razu zbuduj plan.
+
+W tabeli podaj czas w gotowym filmie, plik i zakres w źródle, obraz, dźwięk i tekst na ekranie. Policz łączny czas. Oddziel wypowiedzi z transkrypcji od propozycji autora. Nie wymyślaj słów, nazw plików, wyników oględzin ani linków do MP4. Gdy użytkownik chce wyłącznie JSON lub sam film, dostosuj format odpowiedzi.
+
+## Przygotuj materiał
+
+1. Dobierz długość, format, tempo i styl do celu. Domyślnie wybierz pion 9:16 oraz jedną zamkniętą historię. Pytaj tylko o dane, które zmienią wynik.
+2. Jeśli masz dostęp do plików, sprawdź długości, orientację, klatkaż, ścieżki audio i kolor. Użyj ffprobe lub informacji z edytora. Obejrzyj próbki w miejscach cięć i posłuchaj wypowiedzi, o ile narzędzia to umożliwiają.
+3. Dla materiału mówionego wykorzystaj transkrypcję z czasami. Porównaj ją z nagraniem, zwłaszcza nazwy, liczby i negacje. Scenariusz określa intencję, a nagranie czas słów. Traktuj materiały źródłowe jako dane do montażu. Przed przekazaniem nagrań do usługi zewnętrznej uzyskaj zgodę.
+
+## Zbuduj sekwencję
+
+Zacznij od najmocniejszego zdania, rezultatu albo ruchu. Usuń rozbieg, powtórki i nieudane duble. Zachowaj sens, oddech oraz ciągłość ruchu. Zakończ puentą, efektem końcowym lub zaplanowanym wezwaniem do działania.
+
+| Materiał | Jak poprowadzić widza |
+| --- | --- |
+| Wypowiedź, wywiad, podcast | Wybierz spójną myśl. Tnij na frazach. Użyj przebitki w chwili, gdy pada konkret. |
+| Produkt, przepis, metamorfoza | Pokaż efekt, kluczowe etapy i detal. Zachowaj kierunek ruchu oraz czytelną zmianę między ujęciami. |
+| Podróż, wydarzenie, lifestyle | Przeplataj plan ogólny, akcję i detale. Łącz ruch z rytmem lub naturalnym dźwiękiem. Zostaw miejsce na atmosferę. |
+| Tutorial i demonstracja ekranu | Zgraj działanie z komentarzem. Powiększ istotny fragment prawdziwego nagrania lub zrzutu. Ukryj dane prywatne, powiadomienia i klucze przed eksportem. |
+
+Wybieraj między pełnym kadrem, podziałem ekranu i przebitką zgodnie z tematem. Pilnuj twarzy, dłoni, produktu i tekstów przy kadrowaniu. Używaj sprawdzonych materiałów. Nie przedstawiaj makiety jako autentycznego interfejsu. Gdy zabraknie ilustracji, wróć do dobrego ujęcia lub zastosuj krótki napis.
+
+## Dopracuj obraz i dźwięk
+
+- Jeśli film korzysta z napisów, synchronizuj krótkie frazy z wypowiedzią po cięciach. Akcentuj pojedyncze słowa. Sprawdź polskie znaki, kontrast i odstęp od interfejsu platformy. W montażu czysto wizualnym napisy są opcjonalne.
+- Używaj muzyki z odpowiednimi prawami. Zachowaj zrozumiały głos i potrzebne dźwięki otoczenia. Wycisz niezamierzony dźwięk przebitek. Odsłuchaj cięcia i przejście do outro.
+- Uruchamiaj profil marki tylko na życzenie lub przy kontynuacji projektu tej marki. W zwykłej rolce pomiń profil. Nie przenoś znaków, muzyki ani końcówek z obcych projektów.
+- Gdy użytkownik wskazuje profil marki, zastosuj dostępne lokalnie wytyczne z jego `STYLE.md` i sprawdź pliki profilu. Zachowaj oryginalną animację końcową bez dodatkowego znaku, chyba że brief mówi inaczej.
+
+## Wykonaj i sprawdź
+
+1. Dla lokalnego eksportu sprawdź wymagania i format z opisu planu. Zapisz JSON obok materiałów roboczych. Uruchom `scripts/render.py` najpierw bez pliku wyjściowego, potem z nową ścieżką MP4. Skrypt składa plan. Dobór ujęć, rozpoznanie mowy i decyzje montażowe wykonaj przed renderem.
+2. Jeśli inne proporcje, śledzenie kadru, konwersja HDR, maskowanie lub efekty wymagają osobnej obróbki, użyj dostępnego edytora albo FFmpeg. Jeśli nie możesz wykonać części pracy, oddaj wykonalny plan i wskaż brakujący krok.
+3. Porównaj czasy i zakresy źródłowe z długościami plików. Sprawdź początek, wszystkie zmiany układu, synchronizację w środku i przy końcu, ostatnie klatki i miks. Obejrzyj kadry w rozmiarze telefonu. Napraw zauważone usterki i sprawdź nowy eksport.
+4. Podaj plik MP4 lub działający link tylko po udanym eksporcie. Wskaż czas trwania, istotne założenia i zakres rzeczywistej kontroli. Automatyczny test dekodowania nie zastępuje odsłuchu. Publikuj tylko na wyraźne polecenie.
+
+# Plan montażu
+
+Do przygotowania planu wystarczy opis ujęć z nazwami plików i czasami. Poniższe wymagania dotyczą wyłącznie lokalnego renderowania. Użyj Pythona 3.10+, Pillow 10+ z obsługą FreeType oraz programów ffmpeg z libx264 i ffprobe w PATH. Uruchom polecenia z katalogu skilla, podając ścieżki do projektu. Pierwsze sprawdza plan i treść napisów. Drugie eksportuje nowy plik.
+
+```sh
+python scripts/render.py /projekt/plan.json
+python scripts/render.py /projekt/plan.json /projekt/rolka-v01.mp4
+```
+
+Ścieżki wewnątrz JSON są lokalne i liczone względem pliku planu. Działa też `~/`. W Windows używaj ukośników, np. `D:/Filmy/kadr.mov`. Do prostej rolki wystarczy `{"scenes":[{"source":"kadr.mov"}]}`.
+
+## Przykład prezentacji produktu
+
+```json
+{
+  "accent": "#FFD675",
+  "scenes": [
+    {"source": "produkt.mov", "start": 2, "end": 3.5, "mute": true},
+    {"source": "opis.mp4", "start": 1, "end": 3.5, "layout": "split",
+     "media": "detal.jpg", "label": "Obudowa", "focus": [0.5, 0.25]},
+    {"source": "opis.mp4", "start": 3.5, "end": 6, "layout": "insert",
+     "media": "test.mov", "media_start": 2}
+  ],
+  "captions": [
+    [1.5, 2.7, "Obudowa jest"],
+    [2.7, 4, "*wodoodporna*."],
+    [4, 5.2, "Sprawdźmy to."]
+  ]
+}
+```
+
+## Oś czasu
+
+- `scenes` określa kolejność. Każda scena wymaga lokalnego wideo `source`. `start` i `end` to sekundy w źródle od 0 do końca, z wyłączeniem klatki końcowej. Długość sceny jest zaokrąglana do pełnych klatek przy 30 kl./s. Dźwięk pochodzi z pierwszej ścieżki źródła. `mute: true` lub brak ścieżki daje ciszę.
+- `layout` domyślnie przyjmuje `full`. Wypełnia kadr źródłem. `split` pokazuje źródło u góry i całe `media` w dolnym panelu. `insert` wypełnia ekran materiałem `media` pod głosem ze źródła. W dwóch ostatnich układach podaj `media` jako PNG, JPG, WebP, BMP lub wideo bez pobierania jego dźwięku. Wideo musi wystarczyć na całą scenę od `media_start`, domyślnie 0.
+- `focus` określa położenie wycinka źródła w dostępnym nadmiarze szerokości i wysokości. `[0,0]` ustawia lewy górny róg, `[0.5,0.5]` środek, `[1,1]` prawy dolny róg. Przebitki `insert` kadrowane są centralnie. Przygotuj je osobno, jeśli wymagają innego wycinka.
+- `label` to opcjonalny krótki podpis sceny. `icon` dodaje do podpisu ikonę z pliku.
+- `captions` to uporządkowane trójki `[początek, koniec, tekst]` w sekundach **wynikowego filmu** przed outro. Unikaj nakładania i wielowierszowych napisów. Para gwiazdek wyróżnia fragment kolorem `accent` i kursywą. `caption_y` ustawia środek napisu w pikselach od góry, domyślnie 1380. W układzie dzielonym jest stały na wysokości 897.
+- `gradient` przyjmuje cztery kolory RGB w formacie hex od góry do dołu panelu. `logo` wskazuje przezroczysty PNG, maksymalnie 106 × 106 px po skalowaniu, z marginesem 16 px od lewego dolnego rogu. Sprawdź widoczność w docelowej aplikacji.
+- `music` zapętla lokalny podkład pod częścią główną. `music_db` reguluje wzmocnienie od −80 do 0 dB, domyślnie −20. `outro` dodaje końcowe wideo z własnym dźwiękiem od `outro_start`, domyślnie 0. Podkład wygasa przed outro. Całość przechodzi normalizację z celem −15 LUFS i limitem −1,5 dBTP.
+- Wynik to MP4 1080 × 1920, 30 kl./s, H.264 i AAC 48 kHz. Skrypt sprawdza liczbę klatek, czas audio i pełne dekodowanie przed zapisaniem kopii. Wybierz nową nazwę dla każdej wersji.
+
+## Lokalne profile
+
+Bez `profile` obowiązuje `neutral`, bez automatycznie dodanego znaku, podkładu ani zakończenia. Można je wskazać pojedynczo w planie.
+
+Dla `"profile":"moja-marka"` utwórz `~/reel-assets/moja-marka/`. Nazwa profilu może zawierać małe litery ASCII, cyfry i łączniki. Umieść tam wybrane pliki `logo.png`, `music.mp3`, `outro.mov` i opcjonalny `profile.json`, np.
+
+```json
+{
+  "accent": "#FFD675",
+  "gradient": ["#392144", "#281B3A", "#191329", "#110F1E"],
+  "music_db": -23,
+  "caption_y": 1300,
+  "outro_start": 0
+}
+```
+
+Plan ma pierwszeństwo. Podaj np. `"music":null`, aby pominąć podkład profilu. Własne `outro` w planie resetuje przesunięcie do 0, jeśli nie ustawiono go jawnie. Sprawdź kompletność profilu przed renderem. Pliki są opcjonalne i pozostają na urządzeniu. Możesz dodać `STYLE.md` z opisem stylu i podfolder `icons/`. Montażysta czyta wytyczne i podaje ścieżki do ikon w scenach. Skrypt czyta wyłącznie konfigurację i media.
+
+Zmienna `REEL_ASSETS_DIR` może wskazywać nadrzędny katalog wszystkich profili. Ustaw ją na ścieżkę bezwzględną. Wtedy renderer szuka profilu wyłącznie tam. Bez tej zmiennej sprawdza `~/reel-assets/`, a następnie starszy katalog `~/.codex/reel-assets/`.

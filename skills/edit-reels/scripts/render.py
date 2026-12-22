@@ -3,6 +3,7 @@ import argparse
 import contextlib
 import json
 import math
+import os
 import re
 import shutil
 import subprocess as sp
@@ -61,6 +62,16 @@ def validate_keys(obj, allowed):
     require(not extra, f"Unknown fields: {sorted(extra)}")
 
 
+def profile_dir(name):
+    """Local assets are opt-in. An explicit asset root never falls back to another."""
+    root = os.environ.get("REEL_ASSETS_DIR")
+    if root:
+        return Path(root).expanduser().resolve() / name
+    portable = Path.home() / "reel-assets" / name
+    legacy = Path.home() / ".codex" / "reel-assets" / name
+    return legacy if not portable.exists() and legacy.is_dir() else portable
+
+
 def read_plan(path):
     base = path.parent
     plan = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -68,8 +79,9 @@ def read_plan(path):
     profile = plan.get("profile", "neutral")
     require(isinstance(profile, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", profile),
             "Use a lowercase profile name")
-    kit = Path.home() / ".codex" / "reel-assets" / profile
+    kit = None
     if profile != "neutral":
+        kit = profile_dir(profile)
         require(kit.is_dir(), f"Missing local profile: {kit}")
         if (kit / "profile.json").is_file():
             defaults = json.loads((kit / "profile.json").read_text(encoding="utf-8-sig"))
@@ -78,7 +90,7 @@ def read_plan(path):
                 if key != "outro_start" or "outro" not in plan:
                     plan.setdefault(key, value)
     for key, name in [("logo", "logo.png"), ("music", "music.mp3"), ("outro", "outro.mov")]:
-        if profile != "neutral" and key not in plan and (kit / name).is_file():
+        if kit and key not in plan and (kit / name).is_file():
             plan[key] = str(kit / name)
         if plan.get(key) is not None:
             plan[key] = file_at(base, plan[key])
@@ -99,7 +111,7 @@ def read_plan(path):
     require(all(len(c) == 3 for c in plan["gradient"]), "Use solid gradient colors")
     y = plan.setdefault("caption_y", 1380)
     require(type(y) is int and 80 <= y <= H-80, "Invalid full-frame caption height")
-    scenes = plan["scenes"]
+    scenes = plan.get("scenes")
     require(isinstance(scenes, list) and scenes, "Provide one or more scenes")
     for s in scenes:
         validate_keys(s, "source start end layout media media_start label icon focus mute")
@@ -123,7 +135,8 @@ def read_plan(path):
         require((layout != "full") == bool(s.get("media")), "Only split and insert require media")
         require(type(s.get("mute", False)) is bool, "mute must be true or false")
         focus = s.setdefault("focus", [.5, .5])
-        require(len(focus) == 2 and all(0 <= v <= 1 for v in focus), "Invalid crop focus")
+        require(isinstance(focus, list) and len(focus) == 2 and
+                all(type(v) in (float, int) and 0 <= v <= 1 for v in focus), "Invalid crop focus")
         if s.get("media"):
             m = s["media"] = file_at(base, s["media"])
             t = s["media_start"] = seconds(s.get("media_start", 0))
@@ -143,7 +156,8 @@ def read_plan(path):
     for a, b, text in plan.get("captions", []):
         a, b = round(seconds(a)*FPS), round(seconds(b)*FPS)
         require(previous <= a < b <= body, f"Caption overlap or outside body: {text}")
-        require(isinstance(text, str) and text.strip(), "Empty caption")
+        require(isinstance(text, str) and text.replace("*", "").strip()
+                and len(text.splitlines()) == 1, "Use a nonempty one-line caption")
         caps.append((a, b, text))
         previous = b
     plan.update(captions=caps, body=body, total=n)
@@ -297,11 +311,13 @@ def picture(plan, encoder):
 
 def soundtrack(plan, temp):
     bed = temp / "speech.pcm"
-    with bed.open("wb") as track:
+    # Python and child FFmpeg processes share the same file offset on short cuts.
+    with bed.open("wb", buffering=0) as track:
         for s in plan["scenes"]:
             samples = s["frames"] * SAMPLES
             if s.get("mute") or not tracks(s["source"], "audio"):
-                track.write(bytes(samples*4))
+                for pos in range(0, samples, RATE):
+                    track.write(bytes(min(samples-pos, RATE)*4))
                 continue
             fade = max(0, samples / RATE - .009)
             filt = (f"aresample={RATE},apad,atrim=end_sample={samples},"

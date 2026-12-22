@@ -1,19 +1,10 @@
 # Plan montażu
 
-Użyj Pythona 3.10+, Pillow 10+ z obsługą FreeType oraz programów ffmpeg z libx264 i ffprobe w PATH. Uruchom polecenia z katalogu skilla, podając ścieżki do projektu. Pierwsze sprawdza plan i treść napisów. Drugie eksportuje nowy plik.
+Do przygotowania planu wystarczy opis ujęć z nazwami plików i czasami. Poniższe wymagania dotyczą wyłącznie lokalnego renderowania. Użyj Pythona 3.10+, Pillow 10+ z obsługą FreeType oraz programów ffmpeg z libx264 i ffprobe w PATH. Uruchom polecenia z katalogu skilla, podając ścieżki do projektu. Pierwsze sprawdza plan i treść napisów. Drugie eksportuje nowy plik.
 
 ```sh
 python scripts/render.py /projekt/plan.json
 python scripts/render.py /projekt/plan.json /projekt/rolka-v01.mp4
-```
-
-Jeśli PowerShell kieruje polecenie `python` do Microsoft Store, sprawdź interpreter dołączony do środowiska Codex. Użyj go po potwierdzeniu dostępności Pillow.
-
-```powershell
-$node = (Get-Command node).Source
-$deps = Split-Path (Split-Path (Split-Path $node))
-$python = Join-Path $deps "python/python.exe"
-if (Test-Path $python) { & $python -c "import PIL, sys; print(sys.version, PIL.__version__)" }
 ```
 
 Ścieżki wewnątrz JSON są lokalne i liczone względem pliku planu. Działa też `~/`. W Windows używaj ukośników, np. `D:/Filmy/kadr.mov`. Do prostej rolki wystarczy `{"scenes":[{"source":"kadr.mov"}]}`.
@@ -53,7 +44,7 @@ if (Test-Path $python) { & $python -c "import PIL, sys; print(sys.version, PIL._
 
 Bez `profile` obowiązuje `neutral`, bez automatycznie dodanego znaku, podkładu ani zakończenia. Można je wskazać pojedynczo w planie.
 
-Dla `"profile":"moja-marka"` utwórz `~/.codex/reel-assets/moja-marka/`. Nazwa profilu może zawierać małe litery ASCII, cyfry i łączniki. Umieść tam wybrane pliki `logo.png`, `music.mp3`, `outro.mov` i opcjonalny `profile.json`, np.
+Dla `"profile":"moja-marka"` utwórz `~/reel-assets/moja-marka/`. Nazwa profilu może zawierać małe litery ASCII, cyfry i łączniki. Umieść tam wybrane pliki `logo.png`, `music.mp3`, `outro.mov` i opcjonalny `profile.json`, np.
 
 ```json
 {
@@ -65,4 +56,6 @@ Dla `"profile":"moja-marka"` utwórz `~/.codex/reel-assets/moja-marka/`. Nazwa p
 }
 ```
 
-Plan ma pierwszeństwo. Podaj np. `"music":null`, aby pominąć podkład profilu. Własne `outro` w planie resetuje przesunięcie do 0, jeśli nie ustawiono go jawnie. Sprawdź kompletność profilu przed renderem. Pliki są opcjonalne i pozostają na urządzeniu. Dla profilu `aihub` sprawdź też dostępne lokalnie `icons/` i podawaj pełne ścieżki ikon w odpowiednich scenach.
+Plan ma pierwszeństwo. Podaj np. `"music":null`, aby pominąć podkład profilu. Własne `outro` w planie resetuje przesunięcie do 0, jeśli nie ustawiono go jawnie. Sprawdź kompletność profilu przed renderem. Pliki są opcjonalne i pozostają na urządzeniu. Możesz dodać `STYLE.md` z opisem stylu i podfolder `icons/`. Montażysta czyta wytyczne i podaje ścieżki do ikon w scenach. Skrypt czyta wyłącznie konfigurację i media.
+
+Zmienna `REEL_ASSETS_DIR` może wskazywać nadrzędny katalog wszystkich profili. Ustaw ją na ścieżkę bezwzględną. Wtedy renderer szuka profilu wyłącznie tam. Bez tej zmiennej sprawdza `~/reel-assets/`, a następnie starszy katalog `~/.codex/reel-assets/`.
