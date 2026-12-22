@@ -1,0 +1,4 @@
+interface:
+  display_name: "Montaż rolek"
+  short_description: "Montuj pionowe rolki z napisami, muzyką i grafiką"
+  default_prompt: "Użyj $edit-reels, aby zmontować pionową rolkę z moich nagrań, dopasować napisy i sprawdzić eksport."
