@@ -1,6 +1,8 @@
 """Run with python tests/smoke.py. No external media or profile required."""
 import array
 import json
+import os
+import shutil
 import subprocess as sp
 import sys
 import tempfile
@@ -44,11 +46,11 @@ def run_test(folder):
         return max(map(abs, audio[pos:pos+2400]))
     assert peak(.2) > 500 and peak(.6) < 40 and peak(1.) > 500
     result = sp.run(cmd + [str(out)], capture_output=True)
-    assert result.returncode and b"new MP4 path" in result.stderr
+    assert result.returncode and "już istnieje" in result.stderr.decode("utf-8")
     plan["captions"].append([.3, .5, "Za wcześnie"])
     spec.write_text(json.dumps(plan), encoding="utf-8")
     result = sp.run(cmd, capture_output=True)
-    assert result.returncode and b"Caption overlap" in result.stderr
+    assert result.returncode and "nakłada się" in result.stderr.decode("utf-8")
     print("OK: neutral, cuts, split, insert, audio sync, captions, overwrite guard")
 
 
@@ -104,7 +106,59 @@ def test_display_aspect(folder):
     assert frame.getpixel((540, 960))[2] > 200 and frame.getpixel((540, 760))[0] > 200
 
 
-TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio, test_display_aspect]
+def test_messages(folder):
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=1")
+    webm = sp.check_output(FF + ["-f", "lavfi", "-i", "color=red:s=64x64:r=30:d=1",
+                                 "-c:v", "libvpx", "-f", "webm", "-"])
+    (folder / "bez-dlugosci.webm").write_bytes(webm)
+    (folder / "zepsuty.mp4").write_text("to nie film")
+    (folder / "zepsute.png").write_text("to nie obraz")
+    scene = {"source": "a.mp4"}
+    cases = [
+        ('```json\n{"scenes": []}\n```', "nie jest poprawnym JSON-em"),
+        ({"scenes": [{"start": 0}]}, "brakuje nazwy pliku"),
+        ({"scenes": [{"source": "brak.mp4"}]}, "Nie ma pliku"),
+        ({"scenes": [{"source": "zepsuty.mp4"}]}, "Nie można odczytać pliku"),
+        ({"scenes": [{"source": "bez-dlugosci.webm"}]}, "Nie można ustalić długości"),
+        ({"scenes": [{**scene, "end": 5}]}, "trwa 1.000 s"),
+        ({"scenes": [{**scene, "start": "0:00"}]}, "Podaj liczbę sekund"),
+        ({"scenes": [{**scene, "layout": "insert", "media": "zepsute.png"}]}, "odczytać obrazu"),
+        ({"scenes": [{**scene, "label": 5}]}, "Etykieta label"),
+        ({"scenes": [scene], "accent": 5}, "w polu accent"),
+        ({"scenes": [scene], "music_db": "-20"}, "music_db"),
+        ({"scenes": [scene], "captions": [{"start": 0, "end": 1, "text": "Raz"}]}, "Każdy napis"),
+        ({"scenes": [scene], "captions": None}, "Każdy napis"),
+    ]
+    for plan, message in cases:
+        result = render(folder, plan)
+        error = result.stderr.decode("utf-8")
+        assert result.returncode == 1 and message in error and "Traceback" not in error, (plan, error)
+
+
+def test_encoder_failure(folder):
+    """A build of FFmpeg without libx264 ends with a message and leaves no files."""
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=1")
+    tools = folder / "bin"
+    tools.mkdir()
+    fake = tools / "ffmpeg"
+    fake.write_text(f"""#!{sys.executable}
+import os, sys
+if "libx264" in sys.argv:
+    sys.exit("Unknown encoder 'libx264'")
+os.execv({shutil.which("ffmpeg")!r}, sys.argv)
+""", encoding="utf-8")
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": str(tools) + os.pathsep + os.environ["PATH"]}
+    result = render(folder, {"scenes": [{"source": "a.mp4"}]}, "out.mp4", env=env)
+    error = result.stderr.decode("utf-8")
+    assert result.returncode == 1 and "obsługę libx264" in error and "Traceback" not in error, error
+    assert sorted(p.name for p in folder.iterdir()) == ["a.mp4", "bin", "plan.json"]
+
+
+TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio, test_display_aspect,
+         test_messages]
+if os.name == "posix":
+    TESTS.append(test_encoder_failure)
 
 if __name__ == "__main__":
     for test in TESTS:

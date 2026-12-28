@@ -8,11 +8,16 @@ import os
 import re
 import shutil
 import subprocess as sp
+import sys
 import tempfile
 from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
+try:
+    from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageOps
+except ModuleNotFoundError:
+    raise SystemExit("Błąd: brakuje biblioteki Pillow. Zainstaluj ją według pliku README.md: "
+                     'python -m pip install "Pillow>=10"')
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 W, H, FPS, RATE = 1080, 1920, 30, 48000
@@ -27,7 +32,7 @@ def require(ok, message):
 
 
 def seconds(v):
-    require(type(v) in (float, int) and math.isfinite(v) and v >= 0, f"Invalid time {v!r}")
+    require(type(v) in (float, int) and math.isfinite(v) and v >= 0, f"Czas {v!r} jest niepoprawny. Podaj liczbę sekund, np. 2.5")
     return v
 
 
@@ -37,18 +42,50 @@ def to_frames(t):
 
 
 def file_at(base, value):
-    require(isinstance(value, str) and value, "Missing local path")
-    p = (base / Path(value).expanduser()).resolve(strict=True)
-    require(p.is_file(), f"Not a file: {p}")
+    require(isinstance(value, str) and value, "W planie brakuje nazwy pliku, np. w polu source")
+    p = (base / Path(value).expanduser()).resolve()
+    require(p.is_file(), f"Nie ma pliku {p}. Sprawdź nazwę i folder")
     return p
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except UnicodeDecodeError:
+        raise ValueError(f"Zapisz plik {path.name} w kodowaniu UTF-8")
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Plik {path.name} nie jest poprawnym JSON-em. Sprawdź wiersz {e.lineno}, "
+                         f"znak {e.colno}. Plik ma zawierać sam plan, od {{ do }} ({e.msg})")
+
+
+def rgb(value, field):
+    try:
+        color = ImageColor.getrgb(value)
+    except (ValueError, AttributeError, TypeError):
+        color = ()
+    require(len(color) == 3, f"Kolor {value!r} w polu {field} jest niepoprawny. Podaj np. #FFC66A")
+    return color
+
+
+def check_image(path):
+    try:
+        with Image.open(path) as im:
+            im.verify()
+    except (OSError, SyntaxError, Image.DecompressionBombError):
+        raise ValueError(f"Nie można odczytać obrazu {path}. Zapisz go ponownie jako PNG lub JPG, "
+                         "a bardzo duży zmniejsz")
 
 
 @lru_cache(maxsize=128)
 def probe(path):
-    raw = sp.check_output([
-        "ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
-        "-show_entries", "stream=codec_type,width,height,duration,nb_frames:format=duration",
-        "-of", "json", str(path)])
+    try:
+        raw = sp.check_output([
+            "ffprobe", "-v", "error", "-protocol_whitelist", "file,pipe",
+            "-show_entries", "stream=codec_type,width,height,duration,nb_frames:format=duration",
+            "-of", "json", str(path)])
+    except sp.CalledProcessError:
+        raise ValueError(f"Nie można odczytać pliku {path}. Jest uszkodzony, niepełny "
+                         "albo nie jest nagraniem")
     return json.loads(raw)
 
 
@@ -58,14 +95,17 @@ def tracks(path, kind):
 
 def clip_length(path):
     v = tracks(path, "video")
-    require(v, f"No video in {path}")
-    return float(v[0].get("duration") or probe(path)["format"]["duration"])
+    require(v, f"Plik {path} nie zawiera obrazu")
+    length = v[0].get("duration") or probe(path)["format"].get("duration")
+    require(length, f"Nie można ustalić długości pliku {path}. Nagranie zapisz ponownie jako MP4, "
+                    "a zdjęcie jako PNG lub JPG")
+    return float(length)
 
 
 def validate_keys(obj, allowed):
-    require(isinstance(obj, dict), "Expected JSON object")
+    require(isinstance(obj, dict), "Plan i każda scena muszą być obiektem JSON w nawiasach { }")
     extra = set(obj) - set(allowed.split())
-    require(not extra, f"Unknown fields: {sorted(extra)}")
+    require(not extra, f"Nieznane pola w planie: {', '.join(sorted(extra))}")
 
 
 def profile_dir(name):
@@ -80,17 +120,17 @@ def profile_dir(name):
 
 def read_plan(path):
     base = path.parent
-    plan = json.loads(path.read_text(encoding="utf-8-sig"))
+    plan = read_json(path)
     validate_keys(plan, "profile logo music music_db outro outro_start accent gradient caption_y scenes captions")
     profile = plan.get("profile", "neutral")
     require(isinstance(profile, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]*", profile),
-            "Use a lowercase profile name")
+            "Nazwa profilu może zawierać małe litery ASCII, cyfry i łączniki")
     kit = None
     if profile != "neutral":
         kit = profile_dir(profile)
-        require(kit.is_dir(), f"Missing local profile: {kit}")
+        require(kit.is_dir(), f"Nie ma katalogu profilu {kit}")
         if (kit / "profile.json").is_file():
-            defaults = json.loads((kit / "profile.json").read_text(encoding="utf-8-sig"))
+            defaults = read_json(kit / "profile.json")
             validate_keys(defaults, "accent gradient music_db outro_start caption_y")
             for key, value in defaults.items():
                 if key != "outro_start" or "outro" not in plan:
@@ -101,24 +141,23 @@ def read_plan(path):
         if plan.get(key) is not None:
             plan[key] = file_at(base, plan[key])
     if plan.get("logo"):
+        check_image(plan["logo"])
         with Image.open(plan["logo"]) as im:
             lo, hi = im.convert("RGBA").getchannel("A").getextrema()
             require(lo == 0 and hi > 0,
-                    "Use a transparent logo PNG")
+                    "Logo musi być plikiem PNG z przezroczystym tłem")
     if plan.get("music"):
-        require(tracks(plan["music"], "audio"), "Music file has no audio")
-    require(-80 <= plan.get("music_db", -20) <= 0, "music_db must be between -80 and 0")
-    color = ImageColor.getrgb(plan.get("accent", "#86e6cf"))
-    require(len(color) == 3, "Use a solid accent color")
-    plan["accent"] = color
+        require(tracks(plan["music"], "audio"), f"Plik {plan['music']} nie zawiera dźwięku")
+    db = plan.get("music_db", -20)
+    require(type(db) in (float, int) and -80 <= db <= 0, "music_db musi być liczbą od -80 do 0")
+    plan["accent"] = rgb(plan.get("accent", "#86e6cf"), "accent")
     stops = plan.get("gradient", ["#283849", "#172735", "#10212b", "#08121e"])
-    require(isinstance(stops, list) and len(stops) == 4, "Expected four gradient colors")
-    plan["gradient"] = [ImageColor.getrgb(c) for c in stops]
-    require(all(len(c) == 3 for c in plan["gradient"]), "Use solid gradient colors")
+    require(isinstance(stops, list) and len(stops) == 4, "Pole gradient musi zawierać cztery kolory")
+    plan["gradient"] = [rgb(c, "gradient") for c in stops]
     y = plan.setdefault("caption_y", 1380)
-    require(type(y) is int and 80 <= y <= H-80, "Invalid full-frame caption height")
+    require(type(y) is int and 80 <= y <= H-80, f"caption_y musi być liczbą całkowitą od 80 do {H-80}")
     scenes = plan.get("scenes")
-    require(isinstance(scenes, list) and scenes, "Provide one or more scenes")
+    require(isinstance(scenes, list) and scenes, "Plan musi zawierać co najmniej jedną scenę w polu scenes")
     for s in scenes:
         validate_keys(s, "source start end layout media media_start label icon focus mute")
     if plan.get("outro"):
@@ -126,46 +165,51 @@ def read_plan(path):
         scenes.append({"source": str(plan["outro"]), "start": start, "outro": True})
     n, clock = 0, 0
     for s in scenes:
-        p = s["source"] = file_at(base, s["source"])
-        require(p.suffix.lower() not in STILLS, "Use a video as the scene source")
+        p = s["source"] = file_at(base, s.get("source"))
+        require(p.suffix.lower() not in STILLS, f"Pole source wymaga nagrania. Zdjęcie {p.name} podaj w polu media")
         start = s["start"] = seconds(s.get("start", 0))
         length = clip_length(p)
         end = seconds(s.get("end", length))
-        require(start < end <= length + .04, f"Invalid trim {start}..{end} for {p} ({length:.3f}s)")
+        require(start < end <= length + .04, f"Zakres od {start} do {end} s nie pasuje do pliku {p.name}, który trwa {length:.3f} s")
         # Round the running time, so that short cuts do not drift away from the captions.
         clock += end - start
         s["frames"] = to_frames(clock) - n
-        require(s["frames"] > 0, "Scene shorter than a frame")
+        require(s["frames"] > 0, f"Scena od {start} do {end} s z pliku {p.name} jest krótsza niż jedna klatka")
         s["offset"] = n
         n += s["frames"]
         layout = s.setdefault("layout", "full")
-        require(layout in ("full", "split", "insert"), "Unknown layout")
-        require((layout != "full") == bool(s.get("media")), "Only split and insert require media")
-        require(type(s.get("mute", False)) is bool, "mute must be true or false")
+        require(layout in ("full", "split", "insert"), "Pole layout przyjmuje full, split lub insert")
+        require((layout != "full") == bool(s.get("media")), "Układy split i insert wymagają pola media, a układ full go nie przyjmuje")
+        require(type(s.get("mute", False)) is bool, "Pole mute przyjmuje true lub false")
         focus = s.setdefault("focus", [.5, .5])
         require(isinstance(focus, list) and len(focus) == 2 and
-                all(type(v) in (float, int) and 0 <= v <= 1 for v in focus), "Invalid crop focus")
+                all(type(v) in (float, int) and 0 <= v <= 1 for v in focus), "Pole focus wymaga dwóch liczb od 0 do 1")
         if s.get("media"):
             m = s["media"] = file_at(base, s["media"])
             t = s["media_start"] = seconds(s.get("media_start", 0))
             if m.suffix.lower() not in STILLS:
-                require(t + s["frames"]/FPS <= clip_length(m) + .05, f"Insert too short: {m}")
+                require(t + s["frames"]/FPS <= clip_length(m) + .05, f"Materiał {m.name} jest za krótki na całą scenę")
             else:
-                require(not t, "Still images have no media_start")
-                with Image.open(m) as photo:
-                    photo.verify()
+                require(not t, f"Usuń media_start, bo {m.name} jest zdjęciem")
+                check_image(m)
+        label = s.get("label")
+        require(not label or isinstance(label, str) and len(label.splitlines()) == 1,
+                "Etykieta label musi być tekstem w jednym wierszu")
         if s.get("icon"):
-            require(s.get("label"), "An icon needs a label")
+            require(s.get("label"), "Ikona icon wymaga etykiety label")
             s["icon"] = file_at(base, s["icon"])
-            with Image.open(s["icon"]) as icon:
-                icon.verify()
+            check_image(s["icon"])
     body = n - (scenes[-1]["frames"] if scenes[-1].get("outro") else 0)
     caps, previous = [], 0
-    for a, b, text in plan.get("captions", []):
+    entries = plan.get("captions", [])
+    require(isinstance(entries, list) and all(isinstance(c, list) and len(c) == 3 for c in entries),
+            'Każdy napis w captions zapisz jako [początek, koniec, "tekst"]')
+    for a, b, text in entries:
         a, b = to_frames(seconds(a)), to_frames(seconds(b))
-        require(previous <= a < b <= body, f"Caption overlap or outside body: {text}")
         require(isinstance(text, str) and text.replace("*", "").strip()
-                and len(text.splitlines()) == 1, "Use a nonempty one-line caption")
+                and len(text.splitlines()) == 1, "Napis musi być niepustym tekstem w jednym wierszu")
+        require(previous <= a < b <= body, f"Napis „{text}” nakłada się na poprzedni, ma zły czas "
+                                           f"lub kończy się po {body/FPS:.2f} s, czyli po filmie")
         caps.append((a, b, text))
         previous = b
     plan.update(captions=caps, body=body, total=n)
@@ -198,12 +242,12 @@ def video(path, start, count, size, focus=(.5, .5), contain=False):
 
     def decode():
         data = proc.stdout.read(w*h*3)
-        require(len(data) == w*h*3, f"Short video stream at {path}")
+        require(len(data) == w*h*3, f"Obraz w pliku {path} kończy się przed końcem sceny. Skróć scenę")
         return Image.frombytes("RGB", size, data)
 
     try:
         yield decode
-        require(proc.wait() == 0, f"Failed decoding {path}")
+        require(proc.wait() == 0, f"Nie udało się odczytać obrazu z pliku {path}")
     finally:
         proc.stdout.close()
         if proc.poll() is None:
@@ -221,7 +265,7 @@ def font(size, emphasis=False):
 
 def caption(text, accent):
     """Render one complete phrase once, including inline emphasized words."""
-    require(text.count("*") % 2 == 0, f"Unmatched * in {text}")
+    require(text.count("*") % 2 == 0, f"Brakuje drugiej gwiazdki w napisie „{text}”")
     parts = text.split("*")
     size = 68
     while True:
@@ -231,7 +275,7 @@ def caption(text, accent):
         if width <= 900:
             break
         size -= 2
-        require(size >= 42, f"Split this long caption: {text}")
+        require(size >= 42, f"Podziel zbyt długi napis „{text}”")
     im = Image.new("RGBA", (round(width)+42, 140))
     draw = ImageDraw.Draw(im)
     x = 21
@@ -248,7 +292,7 @@ def badge(s):
     f = font(49)
     text = s["label"]
     width = math.ceil(f.getlength(text)) + (145 if s.get("icon") else 78)
-    require(width <= 940, f"Shorten label: {text}")
+    require(width <= 940, f"Skróć etykietę „{text}”")
     im = Image.new("RGBA", (width, 102))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle((0, 0, width-1, 101), 50, fill="#191b21", outline="#55515a", width=2)
@@ -314,7 +358,11 @@ def picture(plan, encoder):
                     place(im, phrase, 897 if split else plan["caption_y"], frame-cue[0])
                 if logo and not s.get("outro"):
                     im.paste(logo, (16, H-16-logo.height), logo)
-                encoder.write(im.tobytes())
+                try:
+                    encoder.write(im.tobytes())
+                except OSError:
+                    raise ValueError("FFmpeg przerwał zapis filmu. Przeczytaj komunikat powyżej, sprawdź "
+                                     "wolne miejsce na dysku i obsługę libx264 w FFmpeg")
 
 
 def quiet(pcm):
@@ -339,7 +387,7 @@ def soundtrack(plan, temp):
             sp.run(FF + input_args(s["source"], s["start"]) +
                    ["-map", "0:a:0", "-vn", "-af", filt, "-ac", "2", "-ar", str(RATE),
                     "-f", "s16le", "pipe:1"], stdout=track, check=True)
-    require(bed.stat().st_size == plan["total"] * SAMPLES * 4, "Audio length mismatch")
+    require(bed.stat().st_size == plan["total"] * SAMPLES * 4, "Dźwięk ma inną długość niż plan")
     cmd = FF + ["-f", "s16le", "-ac", "2", "-ar", str(RATE), "-i", str(bed)]
     filt = "[0:a]"
     if plan.get("music"):
@@ -374,13 +422,14 @@ def render(plan, output):
         try:
             picture(plan, proc.stdin)
         finally:
-            proc.stdin.close()
+            with contextlib.suppress(OSError):
+                proc.stdin.close()
             status = proc.wait()
-        require(status == 0, "Video encoding failed")
+        require(status == 0, "Nie udało się zapisać obrazu filmu")
         video_info = tracks(movie, "video")[0]
-        require(int(video_info["nb_frames"]) == plan["total"], "Dropped frames")
+        require(int(video_info["nb_frames"]) == plan["total"], "W gotowym filmie brakuje klatek")
         require(abs(float(tracks(movie, "audio")[0]["duration"]) - plan["total"]/FPS) < .05,
-                "A/V duration mismatch")
+                "Obraz i dźwięk mają różną długość")
         sp.run(FF + ["-xerror", "-i", str(movie), "-f", "null", "-"], check=True)
         with movie.open("rb") as source, output.open("xb") as target:
             shutil.copyfileobj(source, target)
@@ -391,18 +440,27 @@ def main():
     parser.add_argument("plan", type=Path)
     parser.add_argument("output", nargs="?", type=Path, help="Omit to validate only")
     args = parser.parse_args()
-    require(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg and ffprobe required")
-    plan = read_plan(args.plan.resolve(strict=True))
+    require(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Brakuje programu ffmpeg lub ffprobe. Zainstaluj FFmpeg i otwórz nowe okno terminala")
+    require(args.plan.is_file(), f"Nie ma pliku planu {args.plan}. Sprawdź nazwę i folder")
+    plan = read_plan(args.plan.resolve())
     for s in plan["scenes"]:
         badge(s)
     for _, _, text in plan["captions"]:
         caption(text, plan["accent"])
     print(f"Body {plan['body']/FPS:.3f}s, total {plan['total']/FPS:.3f}s, {plan['total']} frames")
     if args.output:
-        require(args.output.suffix.lower() == ".mp4" and not args.output.exists(), "Use a new MP4 path")
+        require(args.output.suffix.lower() == ".mp4", "Nazwa filmu musi kończyć się na .mp4")
+        require(not args.output.exists(), f"Plik {args.output} już istnieje. Podaj nową nazwę filmu")
         render(plan, args.output)
         print(f"Verified {args.output}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("Przerwano")
+    except sp.CalledProcessError as e:
+        sys.exit(f"Błąd: program {e.cmd[0]} nie wykonał zadania. Przeczytaj komunikat powyżej")
+    except (ValueError, OSError) as e:
+        sys.exit(f"Błąd: {e}")
