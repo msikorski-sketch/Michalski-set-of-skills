@@ -77,7 +77,13 @@ def test_rounding(folder):
     assert "total 6.000s, 180 frames" in out, out
 
 
-TESTS = [run_test, test_rounding]
+def test_short_silent_film(folder):
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=1")
+    out = ok(render(folder, {"scenes": [{"source": "a.mp4"}]}, "out.mp4"))
+    assert "Verified" in out
+
+
+TESTS = [run_test, test_rounding, test_short_silent_film]
 
 if __name__ == "__main__":
     for test in TESTS:

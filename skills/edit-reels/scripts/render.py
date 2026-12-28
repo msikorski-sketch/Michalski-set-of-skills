@@ -1,5 +1,6 @@
 """Local reel renderer. All times are seconds. See references/plan.md."""
 import argparse
+import array
 import contextlib
 import json
 import math
@@ -316,6 +317,12 @@ def picture(plan, encoder):
                 encoder.write(im.tobytes())
 
 
+def quiet(pcm):
+    """True below -40 dBFS, so also for digital silence."""
+    samples = array.array("h", pcm.read_bytes())
+    return max(max(samples), -min(samples)) < 328
+
+
 def soundtrack(plan, temp):
     bed = temp / "speech.pcm"
     # Python and child FFmpeg processes share the same file offset on short cuts.
@@ -342,7 +349,11 @@ def soundtrack(plan, temp):
                 f"asetpts=PTS-STARTPTS,volume={float(plan.get('music_db', -20))}dB,"
                 f"afade=t=out:st={max(end-.55,0)}:d={min(end,.55)}[music];"
                 "[0:a][music]amix=inputs=2:duration=first:normalize=0,")
-    filt += "loudnorm=I=-15:TP=-1.5:LRA=9,aresample=48000[a]"
+    if plan["total"] < 3*FPS and not plan.get("music") and quiet(bed):
+        # loudnorm returns NaN for less than 3 s of silence and the AAC encoder rejects it.
+        filt += f"apad=whole_len={RATE*7//2},"
+    filt += (f"loudnorm=I=-15:TP=-1.5:LRA=9,aresample={RATE},"
+             f"atrim=end_sample={plan['total']*SAMPLES}[a]")
     sp.run(cmd + ["-filter_complex", filt, "-map", "[a]", "-c:a", "aac",
                   "-b:a", "256k", "-ar", str(RATE), str(temp/"mix.m4a")], check=True)
 
