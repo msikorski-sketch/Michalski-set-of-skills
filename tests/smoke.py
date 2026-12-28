@@ -129,6 +129,8 @@ def test_messages(folder):
         ({"scenes": [scene], "music_db": "-20"}, "music_db"),
         ({"scenes": [scene], "captions": [{"start": 0, "end": 1, "text": "Raz"}]}, "Każdy napis"),
         ({"scenes": [scene], "captions": None}, "Każdy napis"),
+        ({"scenes": [scene], "captions": [[0, 1, "Brawo 🎉"]]}, "Font nie ma znaku 🎉"),
+        ({"scenes": [{**scene, "label": "Meta ✓"}]}, "Font nie ma znaku ✓"),
     ]
     for plan, message in cases:
         result = render(folder, plan)

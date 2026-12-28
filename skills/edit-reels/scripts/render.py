@@ -263,10 +263,21 @@ def font(size, emphasis=False):
     return f
 
 
+def check_glyphs(text, emphasis=False):
+    """A missing glyph is drawn as an empty box, so compare each one with that box."""
+    f = font(49, emphasis)
+    box = bytes(f.getmask("\uffff"))
+    for char in text:
+        require(bytes(f.getmask(char)) != box,
+                f"Font nie ma znaku {char} z tekstu „{text}”. Usuń ten znak, np. emoji")
+
+
 def caption(text, accent):
     """Render one complete phrase once, including inline emphasized words."""
     require(text.count("*") % 2 == 0, f"Brakuje drugiej gwiazdki w napisie „{text}”")
     parts = text.split("*")
+    for j, part in enumerate(parts):
+        check_glyphs(part, bool(j % 2))
     size = 68
     while True:
         spans = [(word, font(size, bool(j % 2)), accent if j % 2 else "white")
@@ -291,6 +302,7 @@ def badge(s):
         return None
     f = font(49)
     text = s["label"]
+    check_glyphs(text)
     width = math.ceil(f.getlength(text)) + (145 if s.get("icon") else 78)
     require(width <= 940, f"Skróć etykietę „{text}”")
     im = Image.new("RGBA", (width, 102))
