@@ -80,7 +80,7 @@ python scripts/render.py /projekt/plan.json /projekt/rolka-v01.mp4
 
 ## Oś czasu
 
-- `scenes` określa kolejność. Każda scena wymaga lokalnego wideo `source`. `start` i `end` to sekundy w źródle od 0 do końca, z wyłączeniem klatki końcowej. Długość sceny jest zaokrąglana do pełnych klatek przy 30 kl./s. Dźwięk pochodzi z pierwszej ścieżki źródła. `mute: true` lub brak ścieżki daje ciszę.
+- `scenes` określa kolejność. Każda scena wymaga lokalnego wideo `source`. `start` i `end` to sekundy w źródle od 0 do końca, z wyłączeniem klatki końcowej. Każde cięcie trafia w najbliższą pełną klatkę gotowego filmu przy 30 kl./s, więc łączny czas zgadza się z sumą scen. Dźwięk pochodzi z pierwszej ścieżki źródła. `mute: true` lub brak ścieżki daje ciszę.
 - `layout` domyślnie przyjmuje `full`. Wypełnia kadr źródłem. `split` pokazuje źródło u góry i całe `media` w dolnym panelu. `insert` wypełnia ekran materiałem `media` pod głosem ze źródła. W dwóch ostatnich układach podaj `media` jako PNG, JPG, WebP, BMP lub wideo bez pobierania jego dźwięku. Wideo musi wystarczyć na całą scenę od `media_start`, domyślnie 0.
 - `focus` określa położenie wycinka źródła w dostępnym nadmiarze szerokości i wysokości. `[0,0]` ustawia lewy górny róg, `[0.5,0.5]` środek, `[1,1]` prawy dolny róg. Przebitki `insert` kadrowane są centralnie. Przygotuj je osobno, jeśli wymagają innego wycinka.
 - `label` to opcjonalny krótki podpis sceny. `icon` dodaje do podpisu ikonę z pliku.

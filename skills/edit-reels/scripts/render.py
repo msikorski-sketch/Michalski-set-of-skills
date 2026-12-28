@@ -30,6 +30,11 @@ def seconds(v):
     return v
 
 
+def to_frames(t):
+    """Nearest frame on the output timeline. Halves go up, float noise is ignored."""
+    return math.floor(round(t*FPS, 6) + .5)
+
+
 def file_at(base, value):
     require(isinstance(value, str) and value, "Missing local path")
     p = (base / Path(value).expanduser()).resolve(strict=True)
@@ -118,7 +123,7 @@ def read_plan(path):
     if plan.get("outro"):
         start = plan.get("outro_start", 0)
         scenes.append({"source": str(plan["outro"]), "start": start, "outro": True})
-    n = 0
+    n, clock = 0, 0
     for s in scenes:
         p = s["source"] = file_at(base, s["source"])
         require(p.suffix.lower() not in STILLS, "Use a video as the scene source")
@@ -126,7 +131,9 @@ def read_plan(path):
         length = clip_length(p)
         end = seconds(s.get("end", length))
         require(start < end <= length + .04, f"Invalid trim {start}..{end} for {p} ({length:.3f}s)")
-        s["frames"] = round((end-start)*FPS)
+        # Round the running time, so that short cuts do not drift away from the captions.
+        clock += end - start
+        s["frames"] = to_frames(clock) - n
         require(s["frames"] > 0, "Scene shorter than a frame")
         s["offset"] = n
         n += s["frames"]
@@ -154,7 +161,7 @@ def read_plan(path):
     body = n - (scenes[-1]["frames"] if scenes[-1].get("outro") else 0)
     caps, previous = [], 0
     for a, b, text in plan.get("captions", []):
-        a, b = round(seconds(a)*FPS), round(seconds(b)*FPS)
+        a, b = to_frames(seconds(a)), to_frames(seconds(b))
         require(previous <= a < b <= body, f"Caption overlap or outside body: {text}")
         require(isinstance(text, str) and text.replace("*", "").strip()
                 and len(text.splitlines()) == 1, "Use a nonempty one-line caption")

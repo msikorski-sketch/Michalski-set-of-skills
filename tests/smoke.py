@@ -52,6 +52,35 @@ def run_test(folder):
     print("OK: neutral, cuts, split, insert, audio sync, captions, overwrite guard")
 
 
+def make(folder, name, *args):
+    sp.run(FF + [*args, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", name],
+           cwd=folder, check=True)
+
+
+def render(folder, plan, output=None, **kwargs):
+    spec = folder / "plan.json"
+    spec.write_text(plan if isinstance(plan, str) else json.dumps(plan), encoding="utf-8")
+    return sp.run([sys.executable, str(SCRIPT), str(spec)] + ([str(folder / output)] if output else []),
+                  capture_output=True, **kwargs)
+
+
+def ok(result):
+    assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
+    return result.stdout.decode("utf-8", "replace")
+
+
+def test_rounding(folder):
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=2")
+    # 0.75 s is 22.5 frames. Eight cuts must still last 6 s, as in the plan.
+    scenes = [{"source": "a.mp4", "start": 0.5, "end": 1.25}] * 8
+    out = ok(render(folder, {"scenes": scenes, "captions": [[5, 6, "Koniec"]]}))
+    assert "total 6.000s, 180 frames" in out, out
+
+
+TESTS = [run_test, test_rounding]
+
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp:
-        run_test(Path(tmp))
+    for test in TESTS:
+        with tempfile.TemporaryDirectory() as tmp:
+            test(Path(tmp))
+        print(f"OK: {test.__name__}")
