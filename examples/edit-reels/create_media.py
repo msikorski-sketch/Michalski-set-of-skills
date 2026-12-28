@@ -6,7 +6,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+try:
+    from PIL import Image, ImageDraw
+except ModuleNotFoundError:
+    raise SystemExit("Błąd: brakuje biblioteki Pillow. Zainstaluj ją według pliku README.md: "
+                     'python -m pip install "Pillow>=10"')
 
 HERE = Path(__file__).resolve().parent
 FPS = 30
@@ -75,14 +79,14 @@ def landscape(t, night):
 def make_clip(path, seconds, night):
     frames = (landscape(i/FPS, night).tobytes() for i in range(seconds*FPS))
     with subprocess.Popen([
-        "ffmpeg", "-v", "error", "-n", "-f", "rawvideo", "-pix_fmt", "rgb24",
+        "ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
         "-s", "720x1280", "-r", str(FPS), "-i", "pipe:0", "-an",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p",
         str(path)], stdin=subprocess.PIPE) as proc:
         for frame in frames:
             proc.stdin.write(frame)
     if proc.returncode:
-        raise SystemExit(f"Błąd zapisu {path.name}")
+        raise OSError(f"kod {proc.returncode}")
 
 
 def main():
@@ -95,11 +99,19 @@ def main():
         if path.exists():
             print(f"Pomijam istniejący plik {name}")
             continue
-        if seconds:
-            make_clip(path, seconds, name == "biwak.mp4")
-        else:
-            with path.open("xb") as file:
-                route().save(file, format="PNG")
+        # An interrupted run must not leave a broken file that the next one would skip.
+        part = HERE / f"czesc-{name}"
+        try:
+            if seconds:
+                make_clip(part, seconds, name == "biwak.mp4")
+            else:
+                route().save(part)
+            part.rename(path)
+        except OSError as e:
+            raise SystemExit(f"Błąd zapisu {name} ({e}). Sprawdź wolne miejsce na dysku "
+                             "i obsługę libx264 w FFmpeg.")
+        finally:
+            part.unlink(missing_ok=True)
         print(f"Gotowe  {name}")
 
 

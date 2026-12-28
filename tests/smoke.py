@@ -138,6 +138,7 @@ def test_messages(folder):
 
 def test_encoder_failure(folder):
     """A build of FFmpeg without libx264 ends with a message and leaves no files."""
+    script = shutil.copy(EXERCISE / "create_media.py", folder)
     make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=1")
     tools = folder / "bin"
     tools.mkdir()
@@ -145,6 +146,8 @@ def test_encoder_failure(folder):
     fake.write_text(f"""#!{sys.executable}
 import os, sys
 if "libx264" in sys.argv:
+    if sys.argv[-1].endswith("swit.mp4"):
+        open(sys.argv[-1], "w").close()
     sys.exit("Unknown encoder 'libx264'")
 os.execv({shutil.which("ffmpeg")!r}, sys.argv)
 """, encoding="utf-8")
@@ -153,7 +156,21 @@ os.execv({shutil.which("ffmpeg")!r}, sys.argv)
     result = render(folder, {"scenes": [{"source": "a.mp4"}]}, "out.mp4", env=env)
     error = result.stderr.decode("utf-8")
     assert result.returncode == 1 and "obsługę libx264" in error and "Traceback" not in error, error
-    assert sorted(p.name for p in folder.iterdir()) == ["a.mp4", "bin", "plan.json"]
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "a.mp4", "bin", "create_media.py", "plan.json"]
+    result = sp.run([sys.executable, script], capture_output=True, env=env)
+    error = result.stderr.decode("utf-8")
+    assert result.returncode == 1 and "Błąd zapisu swit.mp4" in error, error
+    assert "Traceback" not in error and not list(folder.glob("*swit.mp4")), error
+
+
+def test_exercise(folder):
+    script = shutil.copy(EXERCISE / "create_media.py", folder)
+    ok(sp.run([sys.executable, script], capture_output=True))
+    out = ok(render(folder, (EXERCISE / "plan.json").read_text(encoding="utf-8")))
+    assert "total 6.500s, 195 frames" in out, out
+    names = sorted(p.name for p in folder.iterdir())
+    assert names == ["biwak.mp4", "create_media.py", "plan.json", "swit.mp4", "trasa.png"], names
 
 
 def test_console_encoding(folder):
@@ -167,7 +184,7 @@ def test_console_encoding(folder):
 
 
 TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio, test_display_aspect,
-         test_messages, test_console_encoding]
+         test_messages, test_console_encoding, test_exercise]
 if os.name == "posix":
     TESTS.append(test_encoder_failure)
 
