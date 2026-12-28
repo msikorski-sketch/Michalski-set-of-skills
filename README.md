@@ -65,7 +65,19 @@ ffmpeg -version
 ffprobe -version
 ```
 
-Jeśli używasz `python3`, stosuj je zamiast `python` we wszystkich poleceniach. W [ćwiczeniu](examples/edit-reels/START.md) znajdziesz generator materiałów działający lokalnie, wzorcowy plan i polecenia eksportu. [Opis parametrów](skills/edit-reels/references/plan.md) wyjaśnia, jak dodać własne logo, podkład i outro. Zasoby marki oraz prywatne nagrania przechowuj poza publicznym repozytorium.
+Jeśli używasz `python3`, stosuj je zamiast `python` we wszystkich poleceniach. FFmpeg zainstalujesz poleceniem `winget install Gyan.FFmpeg` w Windows, `brew install ffmpeg` w macOS z Homebrew albo `sudo apt install ffmpeg` w Ubuntu i Debianie. Potem otwórz nowe okno terminala.
+
+W Linuksie i macOS instalacja Pillow może zakończyć się błędem `externally-managed-environment` lub `No module named pip`. Utwórz wtedy w katalogu kolekcji osobne środowisko Pythona
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install "Pillow>=10"
+```
+
+W Ubuntu i Debianie wcześniej uruchom `sudo apt install python3-venv`. Środowisko działa w bieżącym oknie terminala. W nowym oknie wróć do katalogu kolekcji i powtórz drugie polecenie.
+
+W [ćwiczeniu](examples/edit-reels/START.md) znajdziesz generator materiałów działający lokalnie, wzorcowy plan i polecenia eksportu. [Opis parametrów](skills/edit-reels/references/plan.md) wyjaśnia, jak dodać własne logo, podkład i outro. Zasoby marki oraz prywatne nagrania przechowuj poza publicznym repozytorium.
 
 ## Dla prowadzących
 

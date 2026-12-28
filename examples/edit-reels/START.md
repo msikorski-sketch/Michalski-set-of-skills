@@ -30,7 +30,7 @@ gwiazdami.”. Każdy napis rozpocznij 0,1 s po wejściu sceny i zakończ
 
 ## 2. Opcjonalnie wykonaj montaż na komputerze
 
-Po zainstalowaniu Pythona 3.10+, Pillow 10+ i FFmpeg z libx264 oraz ffprobe możesz wykonać całość offline. Otwórz terminal w katalogu głównym rozpakowanej kolekcji. W razie potrzeby zamień `python` na `python3`.
+Po zainstalowaniu Pythona 3.10+, Pillow 10+ i FFmpeg z libx264 oraz ffprobe możesz wykonać całość offline. Polecenia instalacji znajdziesz w [README](../../README.md#eksport-filmu-na-komputerze). Otwórz terminal w katalogu głównym rozpakowanej kolekcji, czyli w tym z plikiem `README.md`. W razie potrzeby zamień `python` na `python3`.
 
 ```sh
 python examples/edit-reels/create_media.py
