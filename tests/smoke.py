@@ -83,7 +83,17 @@ def test_short_silent_film(folder):
     assert "Verified" in out
 
 
-TESTS = [run_test, test_rounding, test_short_silent_film]
+def test_late_audio(folder):
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=3", "-itsoffset", "1",
+         "-f", "lavfi", "-i", "sine=duration=2", "-map", "0", "-map", "1")
+    # Computed times can carry float noise, e.g. 0.1 + 0.2 - 0.3.
+    ok(render(folder, {"scenes": [{"source": "a.mp4", "start": 5.5e-17}]}, "out.mp4"))
+    audio = array.array("h", sp.check_output(FF + ["-i", str(folder / "out.mp4"), "-ac", "1",
+                                                  "-ar", "48000", "-f", "s16le", "-"]))
+    assert max(map(abs, audio[9600:38400])) < 40 and max(map(abs, audio[62400:72000])) > 500
+
+
+TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio]
 
 if __name__ == "__main__":
     for test in TESTS:

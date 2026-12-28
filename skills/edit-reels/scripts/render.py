@@ -173,7 +173,7 @@ def read_plan(path):
 
 
 def input_args(path, start):
-    return ["-protocol_whitelist", "file,pipe", "-ss", str(start), "-i", str(path)]
+    return ["-protocol_whitelist", "file,pipe", "-ss", f"{start:.6f}", "-i", str(path)]
 
 
 @contextlib.contextmanager
@@ -334,7 +334,7 @@ def soundtrack(plan, temp):
                     track.write(bytes(min(samples-pos, RATE)*4))
                 continue
             fade = max(0, samples / RATE - .009)
-            filt = (f"aresample={RATE},apad,atrim=end_sample={samples},"
+            filt = (f"aresample={RATE}:async=1:first_pts=0,apad,atrim=end_sample={samples},"
                     f"afade=t=in:d=0.005,afade=t=out:st={fade}:d=0.009")
             sp.run(FF + input_args(s["source"], s["start"]) +
                    ["-map", "0:a:0", "-vn", "-af", filt, "-ac", "2", "-ar", str(RATE),
