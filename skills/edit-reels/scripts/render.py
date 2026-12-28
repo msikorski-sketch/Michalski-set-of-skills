@@ -409,11 +409,15 @@ def soundtrack(plan, temp):
                 f"asetpts=PTS-STARTPTS,volume={float(plan.get('music_db', -20))}dB,"
                 f"afade=t=out:st={max(end-.55,0)}:d={min(end,.55)}[music];"
                 "[0:a][music]amix=inputs=2:duration=first:normalize=0,")
-    if plan["total"] < 3*FPS and not plan.get("music") and quiet(bed):
+    short = plan["total"] < 3*FPS and not plan.get("music") and quiet(bed)
+    if short:
         # loudnorm returns NaN for less than 3 s of silence and the AAC encoder rejects it.
         filt += f"apad=whole_len={RATE*7//2},"
-    filt += (f"loudnorm=I=-15:TP=-1.5:LRA=9,aresample={RATE},"
-             f"atrim=end_sample={plan['total']*SAMPLES}[a]")
+    # FFmpeg 4 cannot guess the channel layout of raw PCM behind loudnorm.
+    filt += f"loudnorm=I=-15:TP=-1.5:LRA=9,aresample={RATE},aformat=channel_layouts=stereo"
+    if short:
+        filt += f",atrim=end_sample={plan['total']*SAMPLES}"
+    filt += "[a]"
     sp.run(cmd + ["-filter_complex", filt, "-map", "[a]", "-c:a", "aac",
                   "-b:a", "256k", "-ar", str(RATE), str(temp/"mix.m4a")], check=True)
 
