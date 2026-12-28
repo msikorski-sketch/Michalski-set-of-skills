@@ -86,6 +86,14 @@ def test_short_silent_film(folder):
     assert "Verified" in out
 
 
+def test_colon_in_folder(folder):
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=0.2")
+    spec = folder / "plan.json"
+    spec.write_text('{"scenes": [{"source": "a.mp4"}]}', encoding="utf-8")
+    ok(sp.run([sys.executable, str(SCRIPT), str(spec), "Film: góry/out.mp4"],
+              cwd=folder, capture_output=True))
+
+
 def test_late_audio(folder):
     make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=3", "-itsoffset", "1",
          "-f", "lavfi", "-i", "sine=duration=2", "-map", "0", "-map", "1")
@@ -188,7 +196,7 @@ def test_console_encoding(folder):
 TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio, test_display_aspect,
          test_messages, test_console_encoding, test_exercise]
 if os.name == "posix":
-    TESTS.append(test_encoder_failure)
+    TESTS += [test_encoder_failure, test_colon_in_folder]
 
 if __name__ == "__main__":
     for test in TESTS:

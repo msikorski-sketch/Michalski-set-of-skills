@@ -424,7 +424,7 @@ def soundtrack(plan, temp):
 
 def render(plan, output):
     output.parent.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+    with tempfile.TemporaryDirectory(dir=output.parent.resolve()) as tmp:
         temp = Path(tmp)
         soundtrack(plan, temp)
         movie = temp / "result.mp4"
