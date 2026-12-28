@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 SCRIPT = Path(__file__).resolve().parents[1] / "skills/edit-reels/scripts/render.py"
+EXERCISE = SCRIPT.parents[3] / "examples/edit-reels"
 FF = ["ffmpeg", "-nostdin", "-loglevel", "error"]
 
 
@@ -155,8 +156,18 @@ os.execv({shutil.which("ffmpeg")!r}, sys.argv)
     assert sorted(p.name for p in folder.iterdir()) == ["a.mp4", "bin", "plan.json"]
 
 
+def test_console_encoding(folder):
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    make(folder, "świt.mp4", "-f", "lavfi", "-i", "color=red:s=360x640:r=30:d=0.2")
+    ok(render(folder, {"scenes": [{"source": "świt.mp4"}]}, "out.mp4", env=env))
+    script = shutil.copy(EXERCISE / "create_media.py", folder)
+    for name in ("swit.mp4", "trasa.png", "biwak.mp4"):
+        (folder / name).touch()
+    ok(sp.run([sys.executable, script], capture_output=True, env=env))
+
+
 TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio, test_display_aspect,
-         test_messages]
+         test_messages, test_console_encoding]
 if os.name == "posix":
     TESTS.append(test_encoder_failure)
 

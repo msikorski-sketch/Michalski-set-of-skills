@@ -436,6 +436,8 @@ def render(plan, output):
 
 
 def main():
+    # A redirected Windows console may lack letters or symbols used in file names.
+    sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan", type=Path)
     parser.add_argument("output", nargs="?", type=Path, help="Omit to validate only")

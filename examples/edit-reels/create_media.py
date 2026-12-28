@@ -3,6 +3,7 @@ import math
 import random
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -85,6 +86,8 @@ def make_clip(path, seconds, night):
 
 
 def main():
+    # A redirected Windows console may lack Polish letters.
+    sys.stdout.reconfigure(errors="backslashreplace")
     if not shutil.which("ffmpeg"):
         raise SystemExit("Dodaj ffmpeg do PATH i uruchom skrypt ponownie.")
     for name, seconds in [("swit.mp4", 5), ("trasa.png", 0), ("biwak.mp4", 3)]:
