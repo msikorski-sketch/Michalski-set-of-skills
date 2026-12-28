@@ -93,7 +93,18 @@ def test_late_audio(folder):
     assert max(map(abs, audio[9600:38400])) < 40 and max(map(abs, audio[62400:72000])) > 500
 
 
-TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio]
+def test_display_aspect(folder):
+    # A 360x1280 picture with 2:1 pixels is a 9:16 film. A square must stay square.
+    make(folder, "a.mp4", "-f", "lavfi", "-i", "color=red:s=720x1280:r=30:d=0.2", "-vf",
+         "drawbox=260:540:200:200:blue:fill,scale=360:1280,setsar=2")
+    ok(render(folder, {"scenes": [{"source": "a.mp4"}]}, "out.mp4"))
+    data = sp.check_output(FF + ["-i", str(folder / "out.mp4"), "-frames:v", "1",
+                                 "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+    frame = Image.frombytes("RGB", (1080, 1920), data)
+    assert frame.getpixel((540, 960))[2] > 200 and frame.getpixel((540, 760))[0] > 200
+
+
+TESTS = [run_test, test_rounding, test_short_silent_film, test_late_audio, test_display_aspect]
 
 if __name__ == "__main__":
     for test in TESTS:

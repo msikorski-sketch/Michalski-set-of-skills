@@ -189,7 +189,7 @@ def video(path, start, count, size, focus=(.5, .5), contain=False):
     fit = "decrease" if contain else "increase"
     box = (f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x17191f" if contain else
            f"crop={w}:{h}:(iw-ow)*{focus[0]}:(ih-oh)*{focus[1]}")
-    filters = (f"fps={FPS},scale={w}:{h}:force_original_aspect_ratio={fit}:"
+    filters = (f"fps={FPS},scale=round(iw*sar):ih,scale={w}:{h}:force_original_aspect_ratio={fit}:"
                f"force_divisible_by=2,{box},setsar=1,tpad=stop_mode=clone:stop=3")
     cmd = FF + input_args(path, start) + [
         "-map", "0:v:0", "-an", "-vf", filters, "-frames:v", str(count),
