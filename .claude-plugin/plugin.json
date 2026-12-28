@@ -1,6 +1,7 @@
 {
   "name": "michalski",
   "version": "1.0.0",
+  "license": "LicenseRef-MITNC-1.1",
   "description": "Kolekcja skilli AI do pracy i nauki. Planuj i montuj rolki z nagrań lub transkrypcji.",
   "author": {
     "name": "msikorski-sketch"

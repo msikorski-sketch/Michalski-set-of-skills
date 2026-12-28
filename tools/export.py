@@ -74,9 +74,9 @@ def package(skills):
     for name in filter(None, files):
         p = Path(name)
         if (p.parts[0] not in {"skills", "chat", "examples", "tests", "docs", "tools"}
-                and name not in MANIFESTS and name != "README.md"):
+                and name not in MANIFESTS and name not in {"README.md", "LICENSE"}):
             continue
-        if p.suffix.lower() not in {".md", ".txt", ".py", ".json", ".ttf", ".yaml", ".yml"}:
+        if name != "LICENSE" and p.suffix.lower() not in {".md", ".txt", ".py", ".json", ".ttf", ".yaml", ".yml"}:
             raise ValueError(f"Review this file before adding its type: {name}")
         selected[name] = git("show", f"HEAD:{name}")
 
@@ -88,6 +88,8 @@ def package(skills):
                     info = ZipInfo(folder + path.removeprefix(prefix))
                     info.external_attr = 0o100644 << 16
                     archive.writestr(info, data, compress_type=ZIP_DEFLATED)
+            if prefix and "LICENSE" in selected:
+                archive.writestr(folder + "LICENSE", selected["LICENSE"], compress_type=ZIP_DEFLATED)
         print(target)
 
     write_zip("Michalski-set-of-skills", folder="Michalski-set-of-skills/")

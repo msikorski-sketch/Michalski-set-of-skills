@@ -72,3 +72,7 @@ Jeśli używasz `python3`, stosuj je zamiast `python` we wszystkich poleceniach.
 Wyślij grupie link do ćwiczenia lub paczkę ZIP. Do pobrania materiałów nie trzeba konta GitHub. Grupa może używać różnych modeli, porównać czasy cięć i sprawdzić, czy każdy plan daje tę samą długość filmu. W rozpakowanej paczce zacznij od `examples/edit-reels/START.md`.
 
 Wersje wtyczki i paczki znajdziesz w [wydaniach](https://github.com/msikorski-sketch/Michalski-set-of-skills/releases). Fonty są dołączone na licencji SIL Open Font License 1.1 • [Montserrat](skills/edit-reels/assets/montserrat-OFL.txt) • [Libre Baskerville](skills/edit-reels/assets/librebaskerville-OFL.txt).
+
+## Licencja
+
+[MITNC-1.1](LICENSE) (MIT + No Capture): wolno używać, zmieniać i sprzedawać, z wyjątkiem firm AI opisanych w sekcji 2 licencji. Kod jest dostępny do wglądu, ale nie jest to licencja open source według OSI. Fonty pozostają na licencji SIL OFL 1.1.
